@@ -1,0 +1,6 @@
+{
+  "name": "PrismPop!",
+  "description": "Vibrant crystal block puzzle game with Blitz, Classic, and Surge modes, glossy 3D faceted blocks, combo cascades, and procedural crystal chimes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
