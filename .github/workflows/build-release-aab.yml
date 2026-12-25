@@ -1,3 +1,4 @@
+
 name: Build Signed Release AAB
 
 on:
@@ -22,15 +23,15 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           if [ -z "$UPLOAD_KEYSTORE_BASE64" ]; then
-            echo "::error::Missing secret UPLOAD_KEYSTORE_BASE64. Add it under Settings -> Secrets and variables -> Actions."
+            echo "::error::Missing secret UPLOAD_KEYSTORE_BASE64."
             exit 1
           fi
           if [ -z "$STORE_PASSWORD" ]; then
-            echo "::error::Missing secret STORE_PASSWORD. Add it under Settings -> Secrets and variables -> Actions."
+            echo "::error::Missing secret STORE_PASSWORD."
             exit 1
           fi
           if [ -z "$KEY_PASSWORD" ]; then
-            echo "::error::Missing secret KEY_PASSWORD. Add it under Settings -> Secrets and variables -> Actions."
+            echo "::error::Missing secret KEY_PASSWORD."
             exit 1
           fi
 
@@ -41,11 +42,14 @@ jobs:
           java-version: '17'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          accept-android-sdk-licenses: 'true'
+          log-accepted-android-sdk-licenses: 'false'
 
       - name: Install Android 37.0 platform and accept licenses
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
+          yes | sdkmanager --licenses
           sdkmanager "platform-tools" "platforms;android-37.0"
 
       - name: Set up Gradle cache
