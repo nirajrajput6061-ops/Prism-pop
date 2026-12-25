@@ -41,7 +41,7 @@ jobs:
       - name: Install Android SDK platform
         run: |
           yes | sdkmanager --licenses
-          sdkmanager "platform-tools" "platforms;android-37"
+          sdkmanager "platform-tools" "platforms;android-37.0"
 
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v4
