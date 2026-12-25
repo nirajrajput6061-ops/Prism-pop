@@ -67,21 +67,34 @@ jobs:
 
       - name: Build signed release AAB
         env:
-          KEYSTORE_PATH: ${{ env.KEYSTORE_PATH }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
+          if [ -z "$KEYSTORE_PATH" ] || [ ! -f "$KEYSTORE_PATH" ]; then
+            echo "::error::KEYSTORE_PATH is missing or does not point to an existing keystore file."
+            exit 1
+          fi
           chmod +x gradlew
           ./gradlew :app:bundleRelease --no-daemon
 
       - name: Verify release AAB exists and is signed
         run: |
+          set -o pipefail
           AAB_PATH="app/build/outputs/bundle/release/app-release.aab"
           if [ ! -f "$AAB_PATH" ]; then
             echo "::error::Expected AAB not found at $AAB_PATH"
             exit 1
           fi
-          jarsigner -verify "$AAB_PATH" | tail -n 5
+          if ! VERIFY_OUTPUT="$(jarsigner -verify "$AAB_PATH" 2>&1)"; then
+            echo "$VERIFY_OUTPUT"
+            echo "::error::AAB signature verification failed!"
+            exit 1
+          fi
+          echo "$VERIFY_OUTPUT" | tail -n 5
+          echo "$VERIFY_OUTPUT" | grep -q "jar verified." || {
+            echo "::error::AAB signature verification did not report 'jar verified.'!"
+            exit 1
+          }
           ls -lh "$AAB_PATH"
 
       - name: Upload signed release AAB artifact
