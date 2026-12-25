@@ -10,14 +10,18 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -96,6 +100,7 @@ fun MenuScreen(
     onToggleSound: () -> Unit,
     onToggleMusic: () -> Unit,
     modifier: Modifier = Modifier,
+    applyBottomSafePadding: Boolean = true,
 ) {
     Box(
         modifier = modifier
@@ -118,10 +123,15 @@ fun MenuScreen(
     ) {
         FloatingBackgroundBlocks()
 
+        val insetSides = if (applyBottomSafePadding) {
+            WindowInsetsSides.Top + WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
+        } else {
+            WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+        }
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .safeDrawingPadding(),
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(insetSides)),
         ) {
             val minViewportHeight = maxHeight
             Column(
@@ -265,7 +275,7 @@ fun MenuScreen(
             Row(
                 horizontalArrangement = Arrangement.spacedBy(20.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(bottom = 8.dp),
+                modifier = Modifier.padding(top = 12.dp, bottom = 10.dp),
             ) {
                 MenuMiniChip(
                     label = stringResource(R.string.label_sound),

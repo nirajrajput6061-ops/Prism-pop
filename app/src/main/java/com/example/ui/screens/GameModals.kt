@@ -78,6 +78,7 @@ fun GameModalOverlay(
     onResetScores: () -> Unit,
     onRestart: () -> Unit,
     onMainMenu: () -> Unit,
+    onButtonClick: () -> Unit = {},
 ) {
     // Cache last non-NONE modal so exit animation fades/scales out the actual card smoothly
     var displayedModal by remember { mutableStateOf(state.activeModal) }
@@ -132,6 +133,7 @@ fun GameModalOverlay(
                         onToggleMusic = onToggleMusic,
                         onToggleHaptics = onToggleHaptics,
                         onResetScores = onResetScores,
+                        onButtonClick = onButtonClick,
                         onClose = onClose,
                     )
                     ActiveModal.RULES -> RulesModalContent(onClose = onClose)
@@ -178,6 +180,7 @@ private fun SettingsModalContent(
     onToggleMusic: () -> Unit,
     onToggleHaptics: () -> Unit,
     onResetScores: () -> Unit,
+    onButtonClick: () -> Unit,
     onClose: () -> Unit,
 ) {
     var confirmReset by remember { mutableStateOf(false) }
@@ -223,6 +226,7 @@ private fun SettingsModalContent(
                     onResetScores()
                     confirmReset = false
                 } else {
+                    onButtonClick()
                     confirmReset = true
                 }
             },

@@ -25,17 +25,21 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -47,7 +51,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -87,9 +90,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
 import com.example.game.ActiveModal
 import com.example.game.GameMode
@@ -137,23 +137,10 @@ fun GameScreen(
     state: GameUiState,
     viewModel: PrismPopViewModel,
     modifier: Modifier = Modifier,
+    applyBottomSafePadding: Boolean = true,
 ) {
     val haptics = LocalHapticFeedback.current
     val density = LocalDensity.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-
-    // Auto-pause Blitz / active play when app goes to background & resume ambient music on foreground
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_STOP -> viewModel.onAppBackgrounded()
-                Lifecycle.Event.ON_START -> viewModel.onAppForegrounded()
-                else -> Unit
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
 
     // Handle system back press cleanly
     BackHandler {
@@ -303,14 +290,28 @@ fun GameScreen(
             }
             .onGloballyPositioned { rootBoundsHolder.rect = it.boundsInRoot() },
     ) {
+        val insetSides = if (applyBottomSafePadding) {
+            WindowInsetsSides.Top + WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
+        } else {
+            WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+        }
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .safeDrawingPadding(),
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(insetSides)),
         ) {
+            val isVeryCompactHeight = maxHeight < 560.dp
             val isCompactHeight = maxHeight < 640.dp
-            val trayHeight = if (isCompactHeight) 110.dp else 128.dp
-            val scoreSizeSp = if (isCompactHeight) 40.sp else 48.sp
+            val trayHeight = when {
+                isVeryCompactHeight -> 94.dp
+                isCompactHeight -> 108.dp
+                else -> 124.dp
+            }
+            val scoreSizeSp = when {
+                isVeryCompactHeight -> 34.sp
+                isCompactHeight -> 40.sp
+                else -> 48.sp
+            }
 
             Column(
                 modifier = Modifier
@@ -817,7 +818,7 @@ fun GameScreen(
                         .fillMaxWidth()
                         .widthIn(max = 480.dp)
                         .height(trayHeight)
-                        .padding(horizontal = 4.dp, vertical = 4.dp),
+                        .padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

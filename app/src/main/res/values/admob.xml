@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Google AdMob Production Configuration (Banner Ads only).
+        Used by AndroidManifest.xml (App ID) and the shared AppBannerAd across Home, Blitz, Classic, and Surge.
+    -->
+    <string name="admob_app_id" translatable="false">ca-app-pub-7820395871496572~2012412947</string>
+    <string name="admob_banner_ad_unit_id" translatable="false">ca-app-pub-7820395871496572/2656419935</string>
+</resources>

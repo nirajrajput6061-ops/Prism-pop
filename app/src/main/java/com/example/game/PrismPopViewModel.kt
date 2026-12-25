@@ -18,7 +18,7 @@ import kotlin.random.Random
 class PrismPopViewModel(application: Application) : AndroidViewModel(application) {
 
     private val prefs = PreferencesRepository(application.applicationContext)
-    val soundEngine = SoundEngine()
+    val soundEngine = SoundEngine(application.applicationContext)
     val backgroundMusic = BackgroundMusic()
 
     private val _uiState = MutableStateFlow(GameUiState())
@@ -46,13 +46,19 @@ class PrismPopViewModel(application: Application) : AndroidViewModel(application
             }
         }
         viewModelScope.launch {
+            var initializedMusic = false
             prefs.settingsFlow.collect { settings ->
                 soundEngine.enabled = settings.soundEnabled
                 backgroundMusic.enabled = settings.musicEnabled
                 _uiState.update { it.copy(settings = settings) }
+                if (!initializedMusic) {
+                    initializedMusic = true
+                    if (settings.musicEnabled) {
+                        backgroundMusic.start()
+                    }
+                }
             }
         }
-        backgroundMusic.start()
         startLoadingSequence()
     }
 
@@ -151,11 +157,13 @@ class PrismPopViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun onAppForegrounded() {
+        soundEngine.onAppForeground()
         backgroundMusic.onAppForeground()
     }
 
     /** Auto-pauses active Blitz / gameplay and pauses music when user leaves the app. */
     fun onAppBackgrounded() {
+        soundEngine.onAppBackground()
         backgroundMusic.onAppBackground()
         val state = _uiState.value
         if (state.screen == AppScreen.GAME && state.activeModal == ActiveModal.NONE) {
@@ -166,6 +174,7 @@ class PrismPopViewModel(application: Application) : AndroidViewModel(application
     fun toggleSound() {
         val next = !_uiState.value.settings.soundEnabled
         soundEngine.enabled = next
+        _uiState.update { it.copy(settings = it.settings.copy(soundEnabled = next)) }
         if (next) soundEngine.playButton()
         viewModelScope.launch { prefs.setSoundEnabled(next) }
     }
@@ -174,12 +183,15 @@ class PrismPopViewModel(application: Application) : AndroidViewModel(application
         val next = !_uiState.value.settings.musicEnabled
         soundEngine.playButton()
         backgroundMusic.enabled = next
+        _uiState.update { it.copy(settings = it.settings.copy(musicEnabled = next)) }
+        if (next) backgroundMusic.start()
         viewModelScope.launch { prefs.setMusicEnabled(next) }
     }
 
     fun toggleHaptics() {
         val next = !_uiState.value.settings.hapticsEnabled
         soundEngine.playButton()
+        _uiState.update { it.copy(settings = it.settings.copy(hapticsEnabled = next)) }
         viewModelScope.launch { prefs.setHapticsEnabled(next) }
         if (next) triggerHaptic(strong = false)
     }
