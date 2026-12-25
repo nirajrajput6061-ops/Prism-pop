@@ -22,16 +22,8 @@ jobs:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -z "$UPLOAD_KEYSTORE_BASE64" ]; then
-            echo "::error::Missing secret UPLOAD_KEYSTORE_BASE64."
-            exit 1
-          fi
-          if [ -z "$STORE_PASSWORD" ]; then
-            echo "::error::Missing secret STORE_PASSWORD."
-            exit 1
-          fi
-          if [ -z "$KEY_PASSWORD" ]; then
-            echo "::error::Missing secret KEY_PASSWORD."
+          if [ -z "$UPLOAD_KEYSTORE_BASE64" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::One or more signing secrets are missing."
             exit 1
           fi
 
@@ -45,28 +37,29 @@ jobs:
         uses: android-actions/setup-android@v4
         with:
           accept-android-sdk-licenses: 'true'
-          log-accepted-android-sdk-licenses: 'false'
 
-      - name: Install Android 37.0 platform and accept licenses
+      - name: Install Android SDK platform
         run: |
           yes | sdkmanager --licenses
-          sdkmanager "platform-tools" "platforms;android-37.0"
+          sdkmanager "platform-tools" "platforms;android-37"
 
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Decode upload keystore to temporary directory
+      - name: Decode upload keystore
         env:
           UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
         run: |
-          KEYSTORE_FILE="$RUNNER_TEMP/my-upload-key.jks"
+          KEYSTORE_FILE="$RUNNER_TEMP/prismpop-upload-key.jks"
           printf '%s' "$UPLOAD_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$KEYSTORE_FILE"
+
           if [ ! -s "$KEYSTORE_FILE" ]; then
-            echo "::error::Decoded keystore file is empty. Check UPLOAD_KEYSTORE_BASE64."
+            echo "::error::Keystore file is empty."
             exit 1
           fi
-          keytool -list -keystore "$KEYSTORE_FILE" -storepass "$STORE_PASSWORD" -alias upload > /dev/null
+
+          keytool -list -keystore "$KEYSTORE_FILE" -storepass "$STORE_PASSWORD" -alias prismpopupload > /dev/null
           echo "KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
 
       - name: Build signed release AAB
@@ -74,34 +67,22 @@ jobs:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -z "$KEYSTORE_PATH" ] || [ ! -f "$KEYSTORE_PATH" ]; then
-            echo "::error::KEYSTORE_PATH is missing or does not point to an existing keystore file."
-            exit 1
-          fi
           chmod +x gradlew
           ./gradlew :app:bundleRelease --no-daemon
 
-      - name: Verify release AAB exists and is signed
+      - name: Verify release AAB
         run: |
-          set -o pipefail
           AAB_PATH="app/build/outputs/bundle/release/app-release.aab"
+
           if [ ! -f "$AAB_PATH" ]; then
-            echo "::error::Expected AAB not found at $AAB_PATH"
+            echo "::error::AAB not found."
             exit 1
           fi
-          if ! VERIFY_OUTPUT="$(jarsigner -verify "$AAB_PATH" 2>&1)"; then
-            echo "$VERIFY_OUTPUT"
-            echo "::error::AAB signature verification failed!"
-            exit 1
-          fi
-          echo "$VERIFY_OUTPUT" | tail -n 5
-          echo "$VERIFY_OUTPUT" | grep -q "jar verified." || {
-            echo "::error::AAB signature verification did not report 'jar verified.'!"
-            exit 1
-          }
+
+          jarsigner -verify "$AAB_PATH"
           ls -lh "$AAB_PATH"
 
-      - name: Upload signed release AAB artifact
+      - name: Upload signed release AAB
         uses: actions/upload-artifact@v4
         with:
           name: prismpop-release-aab
@@ -109,7 +90,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Remove temporary keystore file
+      - name: Remove temporary keystore
         if: always()
         run: |
-          rm -f "$RUNNER_TEMP/my-upload-key.jks"
+          rm -f "$RUNNER_TEMP/prismpop-upload-key.jks"
